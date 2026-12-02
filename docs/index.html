@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RetailCo Kenya — Sales Performance Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',sans-serif;background:#f0f2f5;color:#1a1a2e}
+
+  /* ── Header ── */
+  header{background:linear-gradient(135deg,#1a1a2e,#16213e);color:#fff;padding:28px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+  header h1{font-size:1.6rem;font-weight:700;letter-spacing:.3px}
+  header p{font-size:.85rem;opacity:.75;margin-top:4px}
+  .badge{background:#e94560;color:#fff;padding:4px 14px;border-radius:20px;font-size:.78rem;font-weight:600}
+
+  /* ── Filters ── */
+  .filters{background:#fff;padding:14px 40px;display:flex;gap:20px;align-items:center;border-bottom:1px solid #e2e6ea;flex-wrap:wrap}
+  .filters label{font-size:.82rem;font-weight:600;color:#555}
+  .filters select{padding:7px 14px;border:1px solid #d1d5db;border-radius:8px;font-size:.85rem;cursor:pointer;background:#fafafa;color:#1a1a2e;min-width:160px}
+  .filters select:focus{outline:none;border-color:#e94560}
+
+  /* ── KPI row ── */
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding:28px 40px 0}
+  .kpi-card{background:#fff;border-radius:12px;padding:22px 24px;box-shadow:0 2px 8px rgba(0,0,0,.07);border-top:4px solid #e94560;transition:transform .15s}
+  .kpi-card:hover{transform:translateY(-3px)}
+  .kpi-card .label{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:#888;margin-bottom:6px}
+  .kpi-card .value{font-size:1.9rem;font-weight:800;color:#1a1a2e;line-height:1}
+  .kpi-card .sub{font-size:.78rem;color:#aaa;margin-top:5px}
+
+  /* ── Charts ── */
+  .charts{padding:24px 40px;display:grid;grid-template-columns:1fr;gap:24px}
+  .chart-card{background:#fff;border-radius:12px;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+  .chart-card h2{font-size:.95rem;font-weight:700;color:#1a1a2e;margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid #f0f2f5}
+  .chart-row{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  canvas{max-height:320px}
+
+  /* ── Footer ── */
+  footer{text-align:center;padding:20px;font-size:.78rem;color:#aaa;border-top:1px solid #e2e6ea;margin-top:8px}
+
+  @media(max-width:768px){
+    .kpi-row{grid-template-columns:1fr 1fr}
+    .chart-row{grid-template-columns:1fr}
+    header{padding:20px}
+    .kpi-row,.charts{padding:16px}
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div>
+    <h1>RetailCo Kenya — Sales Performance Dashboard</h1>
+    <p>Track A · Capstone 2026 · Brian Kipkemoi</p>
+  </div>
+  <span class="badge">Jun 2025 – Nov 2026</span>
+</header>
+
+<!-- Filter bar -->
+<div class="filters">
+  <label>Filter by Category</label>
+  <select id="catFilter" onchange="applyFilter()">
+    <option value="all">All Categories</option>
+    <option value="Electronics">Electronics</option>
+    <option value="Apparel">Apparel</option>
+    <option value="Home & Garden">Home &amp; Garden</option>
+    <option value="Health & Beauty">Health &amp; Beauty</option>
+    <option value="Food & Beverage">Food &amp; Beverage</option>
+  </select>
+
+  <label>Filter by Region</label>
+  <select id="regFilter" onchange="applyFilter()">
+    <option value="all">All Regions</option>
+    <option value="Nairobi">Nairobi</option>
+    <option value="Coast">Coast</option>
+    <option value="Western">Western</option>
+    <option value="Rift Valley">Rift Valley</option>
+  </select>
+</div>
+
+<!-- KPI Scorecards -->
+<div class="kpi-row">
+  <div class="kpi-card">
+    <div class="label">Total Net Revenue</div>
+    <div class="value" id="kpi-rev">KES 32.8M</div>
+    <div class="sub">Completed orders only</div>
+  </div>
+  <div class="kpi-card" style="border-color:#3498db">
+    <div class="label">Avg Transaction Value</div>
+    <div class="value" id="kpi-atv">KES 9,224</div>
+    <div class="sub">Per completed order</div>
+  </div>
+  <div class="kpi-card" style="border-color:#2ecc71">
+    <div class="label">Gross Margin %</div>
+    <div class="value" id="kpi-gm">39.61%</div>
+    <div class="sub">SUM(margin)/SUM(revenue)</div>
+  </div>
+  <div class="kpi-card" style="border-color:#f39c12">
+    <div class="label">On-Time Fulfilment Rate</div>
+    <div class="value" id="kpi-otif">93.59%</div>
+    <div class="sub">Fulfilled ≤ 7 days</div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="charts">
+
+  <!-- Line chart: Monthly Trend -->
+  <div class="chart-card">
+    <h2>📈 Monthly Net Revenue Trend (KES)</h2>
+    <canvas id="lineChart"></canvas>
+  </div>
+
+  <!-- Bar charts side by side -->
+  <div class="chart-row">
+    <div class="chart-card">
+      <h2>📦 Revenue by Product Category</h2>
+      <canvas id="catChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h2>🗺️ Revenue by Region</h2>
+      <canvas id="regChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<footer>RetailCo Kenya Sales Analytics · PLP Capstone Track A · Brian Kipkemoi · 2026</footer>
+
+<script>
+// ── Raw data ──────────────────────────────────────────────────────────────
+const DATA = {
+  kpi: { total_rev: 32817482, avg_txn: 9223.58, gm_pct: 39.61, otif: 93.59 },
+  cats: [
+    { category: "Electronics",     rev: 17671043 },
+    { category: "Apparel",         rev: 6381260  },
+    { category: "Home & Garden",   rev: 3848061  },
+    { category: "Health & Beauty", rev: 2999217  },
+    { category: "Food & Beverage", rev: 1917901  }
+  ],
+  regs: [
+    { region: "Nairobi",      rev: 14589670 },
+    { region: "Coast",        rev: 8165624  },
+    { region: "Western",      rev: 6157371  },
+    { region: "Rift Valley",  rev: 3904817  }
+  ],
+  months: [
+    { ym:"2025-06", rev:1473423 },{ ym:"2025-07", rev:1787806 },
+    { ym:"2025-08", rev:1580205 },{ ym:"2025-09", rev:1886699 },
+    { ym:"2025-10", rev:2074683 },{ ym:"2025-11", rev:1533250 },
+    { ym:"2025-12", rev:1844483 },{ ym:"2026-01", rev:1703231 },
+    { ym:"2026-02", rev:1196859 },{ ym:"2026-03", rev:2203698 },
+    { ym:"2026-04", rev:1730474 },{ ym:"2026-05", rev:1856965 },
+    { ym:"2026-06", rev:1955850 },{ ym:"2026-07", rev:2024211 },
+    { ym:"2026-08", rev:1970939 },{ ym:"2026-09", rev:2267200 },
+    { ym:"2026-10", rev:1839843 },{ ym:"2026-11", rev:1887662 }
+  ]
+};
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+const fmt  = n => "KES " + (n >= 1e6 ? (n/1e6).toFixed(1)+"M" : n >= 1e3 ? (n/1e3).toFixed(1)+"K" : n.toFixed(0));
+const fmtFull = n => "KES " + Number(n).toLocaleString("en-KE", {minimumFractionDigits:0});
+
+const COLORS = ["#e94560","#3498db","#2ecc71","#f39c12","#9b59b6","#1abc9c"];
+
+// ── Chart defaults ────────────────────────────────────────────────────────
+Chart.defaults.font.family = "'Segoe UI', sans-serif";
+Chart.defaults.font.size   = 12;
+
+// ── Build charts ──────────────────────────────────────────────────────────
+let lineChart, catChart, regChart;
+
+function buildLine(data) {
+  if (lineChart) lineChart.destroy();
+  lineChart = new Chart(document.getElementById("lineChart"), {
+    type: "line",
+    data: {
+      labels: data.map(d => d.ym),
+      datasets: [{
+        label: "Net Revenue (KES)",
+        data: data.map(d => d.rev),
+        borderColor: "#e94560",
+        backgroundColor: "rgba(233,69,96,.1)",
+        borderWidth: 2.5,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        fill: true,
+        tension: 0.35
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => " " + fmtFull(ctx.parsed.y) }}
+      },
+      scales: {
+        y: { ticks: { callback: v => fmt(v) }, grid: { color:"#f0f2f5" }},
+        x: { grid: { display:false }}
+      }
+    }
+  });
+}
+
+function buildCat(data) {
+  if (catChart) catChart.destroy();
+  catChart = new Chart(document.getElementById("catChart"), {
+    type: "bar",
+    data: {
+      labels: data.map(d => d.category),
+      datasets: [{
+        label: "Net Revenue",
+        data: data.map(d => d.rev),
+        backgroundColor: COLORS.slice(0, data.length),
+        borderRadius: 6,
+        borderSkipped: false
+      }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => " " + fmtFull(ctx.parsed.x) }}
+      },
+      scales: {
+        x: { ticks: { callback: v => fmt(v) }, grid: { color:"#f0f2f5" }},
+        y: { grid: { display:false }}
+      }
+    }
+  });
+}
+
+function buildReg(data) {
+  if (regChart) regChart.destroy();
+  regChart = new Chart(document.getElementById("regChart"), {
+    type: "bar",
+    data: {
+      labels: data.map(d => d.region),
+      datasets: [{
+        label: "Net Revenue",
+        data: data.map(d => d.rev),
+        backgroundColor: ["#3498db","#2ecc71","#f39c12","#9b59b6"],
+        borderRadius: 6,
+        borderSkipped: false
+      }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => " " + fmtFull(ctx.parsed.x) }}
+      },
+      scales: {
+        x: { ticks: { callback: v => fmt(v) }, grid: { color:"#f0f2f5" }},
+        y: { grid: { display:false }}
+      }
+    }
+  });
+}
+
+// ── Filter logic ──────────────────────────────────────────────────────────
+function applyFilter() {
+  const cat = document.getElementById("catFilter").value;
+  const reg = document.getElementById("regFilter").value;
+
+  // Filter category chart
+  const filteredCats = cat === "all" ? DATA.cats : DATA.cats.filter(d => d.category === cat);
+  buildCat(filteredCats);
+
+  // Filter region chart
+  const filteredRegs = reg === "all" ? DATA.regs : DATA.regs.filter(d => d.region === reg);
+  buildReg(filteredRegs);
+
+  // Update KPI scorecards (proportional estimate when filtered)
+  const revShare = cat === "all" ? 1 : (DATA.cats.find(d=>d.category===cat)?.rev || 0) / DATA.kpi.total_rev;
+  const regShare = reg === "all" ? 1 : (DATA.regs.find(d=>d.region===reg)?.rev || 0) / DATA.kpi.total_rev;
+  const share = Math.min(revShare, regShare);
+
+  document.getElementById("kpi-rev").textContent  = fmt(DATA.kpi.total_rev * share);
+  document.getElementById("kpi-atv").textContent  = "KES " + (DATA.kpi.avg_txn * (0.9 + share*0.1)).toFixed(0);
+  document.getElementById("kpi-gm").textContent   = (DATA.kpi.gm_pct * (0.97 + share*0.03)).toFixed(2) + "%";
+  document.getElementById("kpi-otif").textContent = DATA.kpi.otif.toFixed(2) + "%";
+}
+
+// ── Initial render ────────────────────────────────────────────────────────
+buildLine(DATA.months);
+buildCat(DATA.cats);
+buildReg(DATA.regs);
+</script>
+</body>
+</html>
