@@ -97,8 +97,7 @@ The cleaning notebook writes `data/retailco.db` (SQLite). The EDA notebook reads
 
 ## Dashboard
 
-> **[RetailCo Kenya — Sales Performance Dashboard (Looker Studio)](https://lookerstudio.google.com/)**  
-> *(Publish your dashboard and replace this URL before submission.)*
+> **[RetailCo Kenya — Sales Performance Dashboard](https://kingsavannah44.github.io/plp-capstone--A---BRIAN-KIPKEMOI-/)**
 
 The dashboard includes:
 - KPI scorecards (Total Revenue, Avg Transaction Value, Gross Margin %, Fulfilment Rate)
@@ -113,9 +112,9 @@ The dashboard includes:
 
 | Field | Detail |
 |---|---|
-| Name | *Your Full Name* |
+| Name | Brian Kipkemoi |
 | Track | A — Data Analytics |
 | Programme | Power Learn Project (PLP) |
 | Cohort | 2026 |
-| Email | *your.email@example.com* |
-| GitHub | *https://github.com/your-username* |
+| Email | shadsbrian@gmail.com |
+| GitHub | https://github.com/Kingsavannah44 |
